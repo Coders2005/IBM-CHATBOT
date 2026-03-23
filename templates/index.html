@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptiUI - Performance Assistant</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Markdown & Highlighting -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i data-lucide="zap"></i>
+                </div>
+                <h2>OptiUI</h2>
+            </div>
+
+            <nav class="nav-section">
+                <p class="nav-title">Quick Actions</p>
+                <a href="#" class="nav-item active">
+                    <i data-lucide="message-square"></i>
+                    <span>New Chat</span>
+                </a>
+            </nav>
+
+            <div class="nav-section">
+                <p class="nav-title">Performance Tips</p>
+                <div class="nav-item">
+                    <i data-lucide="shield-check"></i>
+                    <span>Optimization Lab</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-main">
+            <header class="chat-header">
+                <div class="header-info">
+                    <div>OptiUI Assistant</div>
+                    <span><i data-lucide="circle"
+                            style="width: 8px; color: #10b981; fill: #10b981; display: inline; margin-right: 4px;"></i>
+                        Online</span>
+                </div>
+                <div class="header-actions">
+                    <div class="action-btn"><i data-lucide="search"></i></div>
+                    <div class="action-btn"><i data-lucide="more-vertical"></i></div>
+                </div>
+            </header>
+
+            <div id="chatbox">
+                <!-- Welcome Message -->
+                <div class="message-wrapper bot">
+                    <div class="avatar bot"><i data-lucide="bot"></i></div>
+                    <div class="message">
+                        Hello! I am OptiUI Assistant. I specialize in Frontend Performance Optimization.
+                        How can I help you speed up your website today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <div class="input-container">
+                    <div class="action-btn"><i data-lucide="paperclip"></i></div>
+                    <input type="text" id="userInput" placeholder="Ask about LCP, INP, or general speed tips..."
+                        onkeypress="handleKeyPress(event)">
+                    <div class="input-actions">
+                        <div class="action-btn send-btn" id="sendBtn" onclick="sendMessage()"><i data-lucide="send"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const userInput = document.getElementById("userInput").value;
+            const chatbox = document.getElementById("chatbox");
+
+            if (!userInput.trim()) return;
+
+            // User message
+            const wrapper = document.createElement("div");
+            wrapper.className = "message-wrapper user";
+            wrapper.innerHTML = `
+                <div class="avatar user"><i data-lucide="user"></i></div>
+                <div class="message">${userInput}</div>
+            `;
+            chatbox.appendChild(wrapper);
+            lucide.createIcons(); // Fresh icons for new elements
+
+            document.getElementById("userInput").value = "";
+            chatbox.scrollTop = chatbox.scrollHeight;
+
+            // Typing Indicator
+            const typingDiv = document.createElement("div");
+            typingDiv.className = "message-wrapper bot typing-indicator";
+            typingDiv.innerHTML = `
+                <div class="avatar bot"><i data-lucide="bot"></i></div>
+                <div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+            `;
+            chatbox.appendChild(typingDiv);
+            lucide.createIcons();
+            chatbox.scrollTop = chatbox.scrollHeight;
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: userInput })
+                });
+
+                const data = await response.json();
+
+                // Remove typing indicator
+                chatbox.removeChild(typingDiv);
+
+                // Bot message
+                const botWrapper = document.createElement("div");
+                botWrapper.className = "message-wrapper bot";
+                botWrapper.innerHTML = `
+                    <div class="avatar bot"><i data-lucide="bot"></i></div>
+                    <div class="message">${marked.parse(data.reply)}</div>
+                `;
+                chatbox.appendChild(botWrapper);
+                lucide.createIcons();
+
+                // Highlight code blocks
+                botWrapper.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+
+                chatbox.scrollTop = chatbox.scrollHeight;
+            } catch (error) {
+                chatbox.removeChild(typingDiv);
+                console.error("Error:", error);
+                const errorWrapper = document.createElement("div");
+                errorWrapper.className = "message-wrapper bot";
+                errorWrapper.innerHTML = `
+                    <div class="avatar bot"><i data-lucide="alert-circle"></i></div>
+                    <div class="message">Sorry, something went wrong. Please try again.</div>
+                `;
+                chatbox.appendChild(errorWrapper);
+                lucide.createIcons();
+            }
+        }
+    </script>
+
+</body>
+
+</html>
