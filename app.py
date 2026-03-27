@@ -5,7 +5,7 @@ import os
 app = Flask(__name__)
 
 # API Configuration
-GROQ_API_KEY = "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"
+GROQ_API_KEY = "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"
 client = Groq(api_key=GROQ_API_KEY)
 
 # Get the directory where the script is located
